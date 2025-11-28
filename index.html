@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HealthGuard — Smart Health Monitoring (Prototype)</title>
+
+  <!-- Tailwind Play CDN (quick prototype) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Optional: Tailwind configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0f766e',   // teal-700
+            accent: '#06b6d4'     // cyan-500
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* Small helper for focus outlines */
+    :focus { outline: 2px dashed rgba(6,182,212,0.2); outline-offset: 2px; }
+
+    /* Smooth animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% {
+        box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+      }
+      50% {
+        box-shadow: 0 0 30px rgba(6, 182, 212, 0.6);
+      }
+    }
+
+    @keyframes countUp {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    /* Apply animations */
+    .animate-fade-in-up {
+      animation: fadeInUp 0.6s ease-out;
+    }
+
+    .animate-slide-in-left {
+      animation: slideInLeft 0.6s ease-out;
+    }
+
+    .animate-slide-in-right {
+      animation: slideInRight 0.6s ease-out;
+    }
+
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .animate-pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    /* Stagger animations */
+    .stagger-1 { animation-delay: 0.1s; }
+    .stagger-2 { animation-delay: 0.2s; }
+    .stagger-3 { animation-delay: 0.3s; }
+    .stagger-4 { animation-delay: 0.4s; }
+    .stagger-5 { animation-delay: 0.5s; }
+    .stagger-6 { animation-delay: 0.6s; }
+
+    /* Smooth transitions */
+    * {
+      transition: all 0.3s ease;
+    }
+
+    /* Enhanced card hover effect */
+    .card-hover {
+      cursor: pointer;
+      transform-origin: center;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    /* Gradient text */
+    .gradient-text {
+      background: linear-gradient(135deg, #0f766e 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Button hover enhancement */
+    .btn-hover-glow:hover {
+      box-shadow: 0 0 20px rgba(15, 118, 110, 0.4);
+      transform: scale(1.02);
+    }
+
+    /* Smooth scroll */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Stats counter */
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #0f766e 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Glassmorphism effect */
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+  <!-- NAVBAR -->
+  <header class="bg-white shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center space-x-3">
+          <div class="flex-shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold">
+              HG
+            </div>
+          </div>
+          <a href="#" class="text-lg font-semibold text-primary">HealthGuard</a>
+          <span class="hidden md:inline text-sm text-gray-500">Smart Health Monitoring — IoT + AI</span>
+        </div>
+
+        <nav class="hidden md:flex items-center space-x-6">
+          <a href="#features" class="text-gray-600 hover:text-primary">Features</a>
+          <a href="#device" class="text-gray-600 hover:text-primary">Device</a>
+          <a href="#pricing" class="text-gray-600 hover:text-primary">Pricing</a>
+          <a href="#team" class="text-gray-600 hover:text-primary">Team</a>
+          <a href="#contact" class="text-gray-600 hover:text-primary">Contact</a>
+        </nav>
+
+        <div class="flex items-center space-x-3">
+          <a href="#demo" class="hidden md:inline-block px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:brightness-95">Request Demo</a>
+
+          <!-- Mobile menu button -->
+          <div class="md:hidden">
+            <button id="mobileMenuBtn" aria-label="Toggle Menu"
+              class="p-2 rounded-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-accent">
+              <svg id="menuOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16" />
+              </svg>
+              <svg id="menuClose" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="md:hidden hidden border-t">
+      <div class="px-4 py-3 space-y-2">
+        <a href="#features" class="block text-gray-700">Features</a>
+        <a href="#device" class="block text-gray-700">Device</a>
+        <a href="#pricing" class="block text-gray-700">Pricing</a>
+        <a href="#team" class="block text-gray-700">Team</a>
+        <a href="#contact" class="block text-gray-700">Contact</a>
+        <a href="#demo" class="block mt-2 px-4 py-2 bg-primary text-white rounded-md text-center">Request Demo</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <main>
+    <section class="bg-gradient-to-br from-white via-cyan-50 to-teal-50 relative overflow-hidden">
+      <!-- Animated background elements -->
+      <div class="absolute top-0 left-0 w-96 h-96 bg-cyan-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
+      <div class="absolute bottom-0 right-0 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style="animation-delay: 2s;"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div class="animate-slide-in-left">
+            <div class="inline-block px-4 py-2 bg-cyan-100 text-primary rounded-full text-sm font-semibold mb-4">
+              ✨ AI-Powered Health Monitoring
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
+              HealthGuard — <span class="gradient-text">Smart Health Monitoring</span> with AI & IoT
+            </h1>
+            <p class="mt-6 text-lg text-gray-600 max-w-xl leading-relaxed">
+              Continuous, real-time monitoring of vital signs (ECG, SpO₂, heart rate, blood pressure) with AI-driven alerts and secure cloud analytics. Reduce emergencies, empower caregivers, and deliver preventive care.
+            </p>
+
+            <div class="mt-8 flex flex-col sm:flex-row gap-3">
+              <a href="#pricing" class="inline-flex items-center justify-center px-6 py-3 bg-primary text-white rounded-lg shadow-lg btn-hover-glow font-medium">
+                Get Started
+                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </a>
+              <a href="#features" class="inline-flex items-center justify-center px-6 py-3 border-2 border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">
+                Learn More
+              </a>
+            </div>
+
+            <!-- Stats -->
+            <div class="mt-10 grid grid-cols-3 gap-4 text-center lg:text-left">
+              <div>
+                <div class="stat-number">24/7</div>
+                <div class="text-xs text-gray-600 mt-1">Monitoring</div>
+              </div>
+              <div>
+                <div class="stat-number">98%</div>
+                <div class="text-xs text-gray-600 mt-1">Accuracy</div>
+              </div>
+              <div>
+                <div class="stat-number">1000+</div>
+                <div class="text-xs text-gray-600 mt-1">Users</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Device showcase with animation -->
+          <div class="relative animate-slide-in-right">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 card-hover glass-effect">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-xl font-bold text-gray-900">Live Patient Feed</h3>
+                  <p class="text-xs text-gray-500 mt-1">Real-time Vitals</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent animate-pulse-glow flex items-center justify-center">
+                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+              </div>
+
+              <div class="mt-8 grid grid-cols-2 gap-4">
+                <!-- Heart Rate -->
+                <div class="col-span-2 sm:col-span-1">
+                  <div class="bg-gradient-to-br from-red-50 to-pink-50 rounded-lg p-4 card-hover">
+                    <div class="flex items-baseline justify-between">
+                      <div>
+                        <div class="text-xs text-gray-600 font-medium">Heart Rate</div>
+                        <div class="text-3xl font-bold text-red-600 mt-2">82 <span class="text-sm font-medium text-gray-500">bpm</span></div>
+                      </div>
+                      <svg class="w-12 h-12 text-red-400 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2l1-2 2 4 2-8 3 16 3-6 1 2h2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SpO2 -->
+                <div class="col-span-2 sm:col-span-1">
+                  <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-4 card-hover">
+                    <div class="flex items-baseline justify-between">
+                      <div>
+                        <div class="text-xs text-gray-600 font-medium">SpO₂</div>
+                        <div class="text-3xl font-bold text-green-600 mt-2">98 <span class="text-sm text-gray-500">%</span></div>
+                      </div>
+                      <svg class="w-12 h-12 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ECG -->
+                <div class="col-span-2">
+                  <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-4">
+                    <div class="flex items-start justify-between">
+                      <div class="flex-1">
+                        <div class="text-xs text-gray-600 font-medium">ECG (last 60s)</div>
+                        <div class="mt-3 bg-white rounded-md p-2">
+                          <svg class="w-full h-16" viewBox="0 0 200 40" fill="none" stroke="#0f766e" stroke-width="2">
+                            <polyline points="0,20 20,20 28,14 36,26 44,20 66,20 74,8 82,32 90,20 140,20 148,12 156,28 164,20 200,20"/>
+                          </svg>
+                        </div>
+                      </div>
+                      <div class="text-xs text-right text-gray-600 ml-4">
+                        <div class="font-medium">Last sync:</div>
+                        <div class="text-green-600 font-semibold mt-1">2 min ago</div>
+                        <div class="mt-2">Status:</div>
+                        <div class="text-green-600 font-semibold">Stable ✓</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-center justify-between">
+                <div class="text-xs text-gray-500">📍 Dhaka, Bangladesh</div>
+                <a href="#device" class="text-sm text-primary font-semibold hover:underline flex items-center gap-1">
+                  View Device <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- Floating badge -->
+            <div class="absolute -right-6 -bottom-6 animate-float">
+              <div class="bg-white rounded-lg shadow-lg px-4 py-3 border-2 border-cyan-500">
+                <div class="text-xs text-gray-500 font-medium">Latest Update</div>
+                <div class="text-sm font-bold text-primary">Beta v0.9</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="text-center mb-12 animate-fade-in-up">
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Core Features</h2>
+        <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">HealthGuard combines device-level accuracy with cloud analytics and AI to deliver preventive health monitoring.</p>
+      </div>
+
+      <div class="mt-12 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Feature 1 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-1">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-red-400 to-pink-400 flex items-center justify-center text-white text-xl">📊</div>
+            <div class="text-primary text-xl font-bold">24/7</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">Real-time Vitals</div>
+          <p class="mt-2 text-sm text-gray-600">Continuous monitoring of heart rate, SpO₂, temperature, blood pressure, and ECG with alerts for anomalies.</p>
+        </article>
+
+        <!-- Feature 2 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-2">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center text-white text-xl">🤖</div>
+            <div class="text-accent text-xl font-bold">AI</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">AI Anomaly Detection</div>
+          <p class="mt-2 text-sm text-gray-600">Machine learning models detect irregular heartbeats, sudden oxygen drops, and risk flags for clinicians.</p>
+        </article>
+
+        <!-- Feature 3 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-3">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-green-400 to-emerald-400 flex items-center justify-center text-white text-xl">🔒</div>
+            <div class="text-green-600 text-sm font-bold">Secure</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">Secure Cloud</div>
+          <p class="mt-2 text-sm text-gray-600">Encrypted storage, role-based access control, and regular audits to protect sensitive health information.</p>
+        </article>
+
+        <!-- Feature 4 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-4">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-400 to-indigo-400 flex items-center justify-center text-white text-xl">👨‍⚕️</div>
+            <div class="text-gray-500 text-sm font-bold">Clinical</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">Doctor Dashboard</div>
+          <p class="mt-2 text-sm text-gray-600">A HIPAA-like compliant dashboard with patient profiles, trends, and real-time alerts for hospital workflows.</p>
+        </article>
+
+        <!-- Feature 5 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-5">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-orange-400 to-pink-400 flex items-center justify-center text-white text-xl">👥</div>
+            <div class="text-gray-500 text-sm font-bold">Multi-user</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">Family & Caregiver App</div>
+          <p class="mt-2 text-sm text-gray-600">Shared access for family members with controlled permissions and push notifications on emergencies.</p>
+        </article>
+
+        <!-- Feature 6 -->
+        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-6">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white text-xl">📡</div>
+            <div class="text-gray-500 text-sm font-bold">Edge</div>
+          </div>
+          <div class="text-lg font-semibold mt-4">Offline Resilience</div>
+          <p class="mt-2 text-sm text-gray-600">Local edge buffering on the device and opportunistic sync to cloud when connectivity resumes.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- DEVICE SPECS -->
+    <section id="device" class="bg-gradient-to-br from-gray-50 via-white to-cyan-50 border-t">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="grid gap-8 lg:grid-cols-3 items-start">
+          <div class="lg:col-span-2 animate-slide-in-left">
+            <div class="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-semibold mb-3">
+              Hardware Innovation
+            </div>
+            <h3 class="text-3xl md:text-4xl font-bold text-gray-900">Wearable Device — HG Wrist Pro</h3>
+            <p class="mt-4 text-lg text-gray-600">Medical-grade wearable with multi-sensor array, designed for comfortable 24/7 wear and hospital integration.</p>
+
+            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <ul class="space-y-4">
+                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
+                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900">Advanced Sensors</div>
+                    <div class="text-xs text-gray-600 mt-1">ECG, PPG (HR & SpO₂), Temp, BP estimations</div>
+                  </div>
+                </li>
+
+                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
+                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-6M5 12h14v6H5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900">Extended Battery</div>
+                    <div class="text-xs text-gray-600 mt-1">72+ hours typical usage; USB-C fast charging</div>
+                  </div>
+                </li>
+
+                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
+                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5 4 2 8-7-5-7 5 2-8-5-4h7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900">Multi Connectivity</div>
+                    <div class="text-xs text-gray-600 mt-1">Bluetooth LE, Wi-Fi (802.11n), optional LTE</div>
+                  </div>
+                </li>
+
+                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
+                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <div>
+                    <div class="text-sm font-bold text-gray-900">Certified Quality</div>
+                    <div class="text-xs text-gray-600 mt-1">Medical safety testing & local regulatory compliance</div>
+                  </div>
+                </li>
+              </ul>
+
+              <div class="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-100 card-hover">
+                <h4 class="text-sm font-bold text-gray-900">Tech Specs</h4>
+                <dl class="mt-4 space-y-3">
+                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
+                    <dt class="text-xs text-gray-600">Dimensions</dt><dd class="font-semibold text-gray-900">48 × 38 × 12 mm</dd>
+                  </div>
+                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
+                    <dt class="text-xs text-gray-600">Weight</dt><dd class="font-semibold text-gray-900">38 g</dd>
+                  </div>
+                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
+                    <dt class="text-xs text-gray-600">Op. Temperature</dt><dd class="font-semibold text-gray-900">-10°C to 50°C</dd>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <dt class="text-xs text-gray-600">Storage</dt><dd class="font-semibold text-gray-900 text-xs">Cloud + 14 days</dd>
+                  </div>
+                </dl>
+
+                <div class="mt-6">
+                  <a href="#pricing" class="inline-block w-full px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold text-center btn-hover-glow">
+                    🛒 Pre-order Device
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Device illustration -->
+          <div class="flex items-center justify-center animate-slide-in-right">
+            <div class="relative">
+              <div class="w-56 h-80 bg-gradient-to-br from-primary via-cyan-500 to-accent rounded-3xl shadow-2xl transform -rotate-6 p-6 text-white card-hover">
+                <div class="w-full h-full bg-white/10 rounded-2xl flex flex-col items-center justify-center backdrop-blur-sm border border-white/20">
+                  <div class="text-sm font-semibold opacity-90">HG Wrist Pro</div>
+                  <div class="mt-4 text-4xl font-bold">❤️</div>
+                  <div class="mt-4 text-xs text-center opacity-80 leading-relaxed">
+                    Medical-grade sensors<br/>
+                    72hr battery<br/>
+                    Secure cloud
+                  </div>
+                  <div class="mt-6 flex gap-2">
+                    <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                    <div class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" style="animation-delay: 0.2s;"></div>
+                    <div class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" style="animation-delay: 0.4s;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-primary to-accent opacity-0 blur-2xl" style="animation: pulse-glow 2s ease-in-out infinite;"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="text-center mb-12 animate-fade-in-up">
+        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Pricing & Packages</h2>
+        <p class="mt-4 text-lg text-gray-600">Flexible plans for individuals, hospitals, and corporations.</p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Individual -->
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 card-hover animate-fade-in-up stagger-1 hover:border-primary/50">
+          <div class="inline-block px-3 py-1 bg-cyan-100 text-primary rounded-full text-xs font-semibold">
+            Most Popular
+          </div>
+          <h3 class="text-2xl font-bold text-gray-900 mt-4">Device + App</h3>
+          <div class="mt-6">
+            <div class="text-4xl font-extrabold text-primary">BDT 2,000</div>
+            <div class="text-sm text-gray-600 mt-2">one-time • + subscription for cloud & AI</div>
+          </div>
+          <ul class="mt-6 space-y-3">
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">24/7 vitals monitoring</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">AI anomaly alerts</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Family sharing (2 users)</span>
+            </li>
+          </ul>
+          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 bg-primary text-white rounded-lg text-center font-semibold btn-hover-glow">
+            Pre-order Now
+          </a>
+        </div>
+
+        <!-- Subscription -->
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 card-hover animate-fade-in-up stagger-2 hover:border-accent/50">
+          <div class="inline-block px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-semibold">
+            Ongoing Service
+          </div>
+          <h3 class="text-2xl font-bold text-gray-900 mt-4">Cloud + AI</h3>
+          <div class="mt-6">
+            <div class="text-4xl font-extrabold text-accent">BDT 300</div>
+            <div class="text-sm text-gray-600 mt-2">per month • Unlimited updates</div>
+          </div>
+          <ul class="mt-6 space-y-3">
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Unlimited device sync</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Historical reports (PDF)</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Priority support 24/7</span>
+            </li>
+          </ul>
+          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 border-2 border-accent text-accent rounded-lg text-center font-semibold hover:bg-accent/5 transition">
+            Subscribe Today
+          </a>
+        </div>
+
+        <!-- Hospital -->
+        <div class="bg-gradient-to-br from-primary/5 to-accent/5 p-8 rounded-2xl shadow-sm border-2 border-primary/20 card-hover animate-fade-in-up stagger-3">
+          <div class="inline-block px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-semibold">
+            Enterprise
+          </div>
+          <h3 class="text-2xl font-bold text-gray-900 mt-4">Hospital & Enterprise</h3>
+          <div class="mt-6">
+            <div class="text-4xl font-extrabold text-primary">Custom</div>
+            <div class="text-sm text-gray-600 mt-2">tailored • bulk pricing • SLA included</div>
+          </div>
+          <ul class="mt-6 space-y-3">
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">EMR integration</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">Bulk device procurement</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span class="text-sm text-gray-700">On-site training & SLA</span>
+            </li>
+          </ul>
+          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 bg-primary text-white rounded-lg text-center font-semibold btn-hover-glow">
+            💼 Contact Sales
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section id="team" class="bg-gradient-to-br from-gray-50 via-cyan-50 to-white py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 animate-fade-in-up">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Meet Our Team</h2>
+          <p class="mt-4 text-lg text-gray-600">Small multidisciplinary team with IoT, AI, and healthcare expertise.</p>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+          <!-- Team Member 1 -->
+          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-1 border border-gray-100">
+            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-red-400 to-pink-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+              CT
+            </div>
+            <div class="mt-4 font-bold text-gray-900">Dr. Tasnuva</div>
+            <div class="text-sm text-primary font-medium mt-1">Medical Advisor</div>
+            <p class="text-xs text-gray-600 mt-3">Healthcare innovation & clinical strategy</p>
+          </div>
+
+          <!-- Team Member 2 -->
+          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-2 border border-gray-100">
+            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+              AI
+            </div>
+            <div class="mt-4 font-bold text-gray-900">Liam</div>
+            <div class="text-sm text-accent font-medium mt-1">AI & Data Lead</div>
+            <p class="text-xs text-gray-600 mt-3">Machine learning & data science</p>
+          </div>
+
+          <!-- Team Member 3 -->
+          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-3 border border-gray-100">
+            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-purple-400 to-indigo-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+              HW
+            </div>
+            <div class="mt-4 font-bold text-gray-900">Nafis</div>
+            <div class="text-sm text-purple-600 font-medium mt-1">IoT Engineer</div>
+            <p class="text-xs text-gray-600 mt-3">Embedded systems & hardware design</p>
+          </div>
+
+          <!-- Team Member 4 -->
+          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-4 border border-gray-100">
+            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-rose-400 to-orange-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+              MK
+            </div>
+            <div class="mt-4 font-bold text-gray-900">Aisha</div>
+            <div class="text-sm text-rose-600 font-medium mt-1">Marketing & Operations</div>
+            <p class="text-xs text-gray-600 mt-3">Business growth & partnerships</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="bg-gradient-to-br from-primary/5 to-accent/5 rounded-3xl shadow-xl p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-2 gap-12 border border-primary/10">
+        <div class="animate-slide-in-left">
+          <h3 class="text-3xl md:text-4xl font-bold text-gray-900">Get in Touch</h3>
+          <p class="mt-4 text-lg text-gray-600">Have questions? Want a demo? We're here to help!</p>
+
+          <div class="mt-8 space-y-5">
+            <div class="flex items-start gap-4">
+              <div class="flex-shrink-0">
+                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-white">
+                  📧
+                </div>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-gray-900">Email</p>
+                <a href="mailto:info@healthguard.example" class="text-primary hover:underline">info@healthguard.example</a>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div class="flex-shrink-0">
+                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-accent text-white">
+                  📱
+                </div>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-gray-900">Phone</p>
+                <p class="text-gray-600">+880 1X-XXXX-XXXX</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div class="flex-shrink-0">
+                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-white">
+                  📍
+                </div>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-gray-900">Location</p>
+                <p class="text-gray-600">Dhaka, Bangladesh</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="contactForm" class="space-y-4 animate-slide-in-right">
+          <div>
+            <label for="name" class="block text-sm font-semibold text-gray-900 mb-2">Full Name</label>
+            <input id="name" name="name" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Your full name">
+          </div>
+
+          <div>
+            <label for="org" class="block text-sm font-semibold text-gray-900 mb-2">Organization</label>
+            <input id="org" name="org" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Hospital / Company (optional)">
+          </div>
+
+          <div>
+            <label for="email" class="block text-sm font-semibold text-gray-900 mb-2">Email Address</label>
+            <input id="email" name="email" type="email" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="you@example.com">
+          </div>
+
+          <div>
+            <label for="message" class="block text-sm font-semibold text-gray-900 mb-2">Message</label>
+            <textarea id="message" name="message" rows="4" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Tell us about your requirements"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-4">
+            <button type="submit" class="px-6 py-3 bg-primary text-white rounded-lg font-semibold btn-hover-glow">
+              Send Request ✉️
+            </button>
+            <div class="text-xs text-gray-500">We'll reply within 48 hours</div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-gradient-to-r from-gray-900 to-gray-800 text-white border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <!-- Brand -->
+        <div>
+          <div class="flex items-center space-x-2 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
+              HG
+            </div>
+            <span class="font-bold text-lg">HealthGuard</span>
+          </div>
+          <p class="text-sm text-gray-400">Smart health monitoring powered by AI & IoT</p>
+        </div>
+
+        <!-- Product -->
+        <div>
+          <h4 class="font-semibold text-sm mb-4">Product</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li><a href="#features" class="hover:text-white transition">Features</a></li>
+            <li><a href="#device" class="hover:text-white transition">Device</a></li>
+            <li><a href="#pricing" class="hover:text-white transition">Pricing</a></li>
+          </ul>
+        </div>
+
+        <!-- Company -->
+        <div>
+          <h4 class="font-semibold text-sm mb-4">Company</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li><a href="#team" class="hover:text-white transition">Team</a></li>
+            <li><a href="#contact" class="hover:text-white transition">Contact</a></li>
+            <li><a href="#" class="hover:text-white transition">Support</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal -->
+        <div>
+          <h4 class="font-semibold text-sm mb-4">Legal</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li><a href="#" class="hover:text-white transition">Privacy</a></li>
+            <li><a href="#" class="hover:text-white transition">Terms</a></li>
+            <li><a href="#" class="hover:text-white transition">Security</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="border-t border-gray-700 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="text-sm text-gray-400">© 2025 <strong>HealthGuard</strong>. All rights reserved. | Building the future of healthcare 💚</div>
+        <div class="flex items-center gap-6">
+          <a href="#" class="text-gray-400 hover:text-white transition">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2s9 5 20 5a9.5 9.5 0 00-9-5.5c4.75 2.25 7-7 7-7"/></svg>
+          </a>
+          <a href="#" class="text-gray-400 hover:text-white transition">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Minimal JS for mobile menu and form -->
+  <script>
+    // Mobile menu toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuOpen = document.getElementById('menuOpen');
+    const menuClose = document.getElementById('menuClose');
+
+    mobileMenuBtn?.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('hidden');
+      menuOpen.classList.toggle('hidden');
+      menuClose.classList.toggle('hidden');
+    });
+
+    // Simple form submit handler (prototype only)
+    const contactForm = document.getElementById('contactForm');
+    contactForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      // basic UX feedback (no backend)
+      alert('Thanks! Your request has been recorded. We will contact you within 48 hours.');
+      contactForm.reset();
+    });
+  </script>
+</body>
+</html>
