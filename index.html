@@ -1,847 +1,734 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HealthGuard — Smart Health Monitoring (Prototype)</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HealthGuard — Smart Health Monitoring</title>
 
-  <!-- Tailwind Play CDN (quick prototype) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Optional: Tailwind configuration -->
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary: '#0f766e',   // teal-700
-            accent: '#06b6d4'     // cyan-500
-          },
-          fontFamily: {
-            sans: ['Inter', 'ui-sans-serif', 'system-ui']
-          }
-        }
-      }
+<!-- Firebase Imports -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, addDoc, getDoc, setDoc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// Set Firestore logging to debug mode
+setLogLevel('debug');
+
+// Global variables (available in window scope)
+window.firebaseInit = async () => {
+    // 1. Initialize Firebase Config
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    if (!firebaseConfig) {
+        console.error("Firebase config not found.");
+        return;
     }
-  </script>
+    
+    // 2. Initialize App and Services
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    window.db = getFirestore(app);
+    window.auth = auth;
+    window.appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id'; // Make appId global
 
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    // 3. Authentication and Auth State Listener
+    await new Promise(resolve => {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                console.log("Authenticated user:", user.uid);
+                window.userId = user.uid;
+            } else {
+                console.log("No user signed in. Signing in anonymously...");
+                try {
+                    // Use __initial_auth_token if available, otherwise sign in anonymously
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    window.userId = auth.currentUser?.uid || crypto.randomUUID();
+                } catch (error) {
+                    console.error("Firebase anonymous sign-in failed:", error);
+                }
+            }
+            // Once auth state is settled, resolve the promise and stop listening
+            unsubscribe(); 
+            resolve();
+        });
+    });
 
-  <style>
-    /* Small helper for focus outlines */
-    :focus { outline: 2px dashed rgba(6,182,212,0.2); outline-offset: 2px; }
+    window.isAuthReady = true;
+    console.log("Firebase setup complete.");
+};
 
-    /* Smooth animations */
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+// Call initialization
+window.firebaseInit();
 
-    @keyframes slideInLeft {
-      from {
-        opacity: 0;
-        transform: translateX(-50px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
+</script>
 
-    @keyframes slideInRight {
-      from {
-        opacity: 0;
-        transform: translateX(50px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
+<script>
+tailwind.config = {
+    theme: {
+        extend: {
+            colors: {
+                primary: '#4f46e5', // Deep Indigo
+                accent: '#f59e0b' // Gold/Amber
+            },
+            fontFamily: {
+                sans: ['Inter']
+            }
+        }
+    }
+}
+</script>
 
-    @keyframes pulse-glow {
-      0%, 100% {
-        box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
-      }
-      50% {
-        box-shadow: 0 0 30px rgba(6, 182, 212, 0.6);
-      }
-    }
+<style>
+/* ============ DYNAMIC BACKGROUND ============ */
+.animated-bg {
+    background: linear-gradient(-45deg, #4f46e5, #f59e0b, #6366f1, #fbbf24);
+    background-size: 400% 400%;
+    animation: gradientMove 12s ease infinite;
+    min-height: 100vh;
+}
+@keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
 
-    @keyframes countUp {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
+/* ============ FLOATING ORBS ============ */
+.bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(100px); 
+    opacity: 0.4;
+    z-index: -1;
+    animation: floatOrb 12s ease-in-out infinite;
+}
+.orb-1 {
+    width: 350px;
+    height: 350px;
+    background: #f59e0b; 
+    top: -120px;
+    left: -120px;
+}
+.orb-2 {
+    width: 380px;
+    height: 380px;
+    background: #6366f1;
+    bottom: -140px;
+    right: -140px;
+    animation-delay: 4s;
+}
+@keyframes floatOrb {
+    0% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-50px) rotate(10deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
+}
 
-    @keyframes float {
-      0%, 100% {
-        transform: translateY(0);
-      }
-      50% {
-        transform: translateY(-10px);
-      }
-    }
+/* ============ PAGE FADE TRANSITION ============ */
+.page-fade {
+    animation: pageFade 0.5s ease-in-out;
+}
+@keyframes pageFade {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
-    /* Apply animations */
-    .animate-fade-in-up {
-      animation: fadeInUp 0.6s ease-out;
-    }
-
-    .animate-slide-in-left {
-      animation: slideInLeft 0.6s ease-out;
-    }
-
-    .animate-slide-in-right {
-      animation: slideInRight 0.6s ease-out;
-    }
-
-    .animate-float {
-      animation: float 3s ease-in-out infinite;
-    }
-
-    .animate-pulse-glow {
-      animation: pulse-glow 2s ease-in-out infinite;
-    }
-
-    /* Stagger animations */
-    .stagger-1 { animation-delay: 0.1s; }
-    .stagger-2 { animation-delay: 0.2s; }
-    .stagger-3 { animation-delay: 0.3s; }
-    .stagger-4 { animation-delay: 0.4s; }
-    .stagger-5 { animation-delay: 0.5s; }
-    .stagger-6 { animation-delay: 0.6s; }
-
-    /* Smooth transitions */
-    * {
-      transition: all 0.3s ease;
-    }
-
-    /* Enhanced card hover effect */
-    .card-hover {
-      cursor: pointer;
-      transform-origin: center;
-    }
-
-    .card-hover:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    /* Gradient text */
-    .gradient-text {
-      background: linear-gradient(135deg, #0f766e 0%, #06b6d4 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    /* Button hover enhancement */
-    .btn-hover-glow:hover {
-      box-shadow: 0 0 20px rgba(15, 118, 110, 0.4);
-      transform: scale(1.02);
-    }
-
-    /* Smooth scroll */
-    html {
-      scroll-behavior: smooth;
-    }
-
-    /* Stats counter */
-    .stat-number {
-      font-size: 2.5rem;
-      font-weight: 900;
-      background: linear-gradient(135deg, #0f766e 0%, #06b6d4 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    /* Glassmorphism effect */
-    .glass-effect {
-      background: rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-  </style>
+/* ✅ GLASSMORHISM EFFECT */
+.glass-container {
+    background: rgba(255, 255, 255, 0.5); /* Semi-transparent white */
+    backdrop-filter: blur(10px);        /* The key effect */
+    -webkit-backdrop-filter: blur(10px); /* For Safari support */
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+}
+</style>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans">
 
-  <!-- NAVBAR -->
-  <header class="bg-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
-        <div class="flex items-center space-x-3">
-          <div class="flex-shrink-0">
-            <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold">
-              HG
+<body class="animated-bg text-gray-900 font-sans relative overflow-x-hidden">
+
+<!-- Floating Glow Orbs -->
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+
+<!-- NAVBAR -->
+<header class="bg-white/90 backdrop-blur shadow-lg sticky top-0 z-20">
+<div class="max-w-7xl mx-auto px-6 flex justify-between items-center h-16">
+<h1 class="text-3xl font-bold text-primary">Health<span class="text-accent">Guard</span></h1>
+
+<!-- Desktop Nav -->
+<nav class="space-x-6 font-semibold hidden sm:block">
+<a href="#" onclick="navigate('home')" class="text-gray-600 hover:text-primary transition">Home</a>
+<a href="#" onclick="navigate('dashboard')" class="text-gray-600 hover:text-primary transition">Dashboard</a>
+<a href="#" onclick="navigate('features')" class="text-gray-600 hover:text-primary transition">Features</a>
+<a href="#" onclick="navigate('pricing')" class="text-gray-600 hover:text-primary transition">Pricing</a>
+<a href="#" onclick="navigate('profile')" class="text-gray-600 hover:text-primary transition">Profile</a>
+<a href="#" onclick="navigate('assistant')" class="text-accent border-b-2 border-accent pb-1">AI Concierge</a>
+</nav>
+
+<!-- Mobile Menu Button -->
+<button id="menu-toggle" class="sm:hidden text-2xl text-primary" onclick="toggleMenu()">☰</button>
+</div>
+</header>
+
+<!-- Mobile Menu Overlay (Hidden by default) -->
+<div id="mobile-menu" class="fixed inset-0 bg-white/95 backdrop-blur-md z-30 hidden flex-col items-center justify-center space-y-8 text-2xl font-bold transition-transform duration-300">
+<button class="absolute top-4 right-6 text-4xl text-primary" onclick="toggleMenu()">✕</button>
+<a href="#" onclick="navigateAndClose('home')" class="text-gray-800 hover:text-primary transition">Home</a>
+<a href="#" onclick="navigateAndClose('dashboard')" class="text-gray-800 hover:text-primary transition">Dashboard</a>
+<a href="#" onclick="navigateAndClose('features')" class="text-gray-800 hover:text-primary transition">Features</a>
+<a href="#" onclick="navigateAndClose('pricing')" class="text-gray-800 hover:text-primary transition">Pricing</a>
+<a href="#" onclick="navigateAndClose('profile')" class="text-gray-800 hover:text-primary transition">Profile</a>
+<a href="#" onclick="navigateAndClose('assistant')" class="text-accent border-b-2 border-accent pb-1">AI Concierge</a>
+</div>
+
+
+<!-- CONTENT -->
+<main id="app-content" class="max-w-7xl mx-auto px-6 py-16 page-fade"></main>
+
+<!-- FOOTER -->
+<footer class="bg-white/80 backdrop-blur text-center py-6 mt-12 shadow-inner text-gray-600">
+© 2025 HealthGuard. All Rights Reserved.
+</footer>
+
+<!-- ✅ MAIN SCRIPT -->
+<script type="module">
+// Import Firestore modules
+import { getFirestore, collection, query, orderBy, limit, addDoc, onSnapshot, getDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// Utility function for exponential backoff retry
+async function fetchWithRetry(url, options, maxRetries = 3) {
+    for (let i = 0; i < maxRetries; i++) {
+        try {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                // If API returns an error, break out of loop
+                throw new Error(`API Error: ${response.statusText}`);
+            }
+            return response;
+        } catch (error) {
+            if (i < maxRetries - 1) {
+                const delay = Math.pow(2, i) * 1000;
+                await new Promise(resolve => setTimeout(resolve, delay));
+            } else {
+                throw error; // Re-throw the error on the last attempt
+            }
+        }
+    }
+}
+
+// Mobile Menu Toggle Logic
+window.toggleMenu = function() {
+    document.getElementById('mobile-menu').classList.toggle('hidden');
+};
+window.navigateAndClose = function(page) {
+    window.navigate(page);
+    window.toggleMenu();
+};
+
+// --- CORE FIX: Wait for Firebase Readiness ---
+// This function ensures window.db, window.userId, and window.appId are set before proceeding.
+async function getFirestoreDependencies() {
+    if (window.isAuthReady && window.db && window.userId && window.appId) {
+        return { db: window.db, userId: window.userId, appId: window.appId };
+    }
+    
+    let attempts = 0;
+    // Wait up to 3 seconds for it to become ready
+    while (!window.isAuthReady || !window.db || !window.userId || !window.appId) {
+        if (attempts > 30) { 
+             throw new Error("Firebase initialization timed out.");
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+        attempts++;
+    }
+    return { db: window.db, userId: window.userId, appId: window.appId };
+}
+
+
+// --- Profile Data Management (Now using getFirestoreDependencies) ---
+
+window.loadProfile = async () => {
+    try {
+        const { db, userId, appId } = await getFirestoreDependencies();
+        // Private data path for user settings
+        const profileDocRef = doc(db, `artifacts/${appId}/users/${userId}/app_settings`, 'healthguard_profile');
+        
+        const docSnap = await getDoc(profileDocRef);
+        return docSnap.exists() ? docSnap.data() : { heartRateThreshold: 90, spo2Threshold: 95 };
+    } catch (error) {
+        // Log the actual error but return a safe default for UI population
+        console.error("Error loading profile data (Check Firebase status):", error);
+        return { heartRateThreshold: 90, spo2Threshold: 95 }; // Default fallback
+    }
+};
+
+window.saveProfile = async (event) => {
+    event.preventDefault();
+    const saveBtn = document.getElementById('save-profile-btn');
+    const statusMessage = document.getElementById('profile-status');
+    saveBtn.disabled = true;
+    statusMessage.textContent = 'Saving...';
+
+    const heartRateThreshold = parseInt(document.getElementById('heartRateThreshold').value, 10);
+    const spo2Threshold = parseInt(document.getElementById('spo2Threshold').value, 10);
+
+    const data = {
+        heartRateThreshold: heartRateThreshold,
+        spo2Threshold: spo2Threshold,
+        lastUpdated: Date.now()
+    };
+    
+    try {
+        const { db, userId, appId } = await getFirestoreDependencies();
+        const profileDocRef = doc(db, `artifacts/${appId}/users/${userId}/app_settings`, 'healthguard_profile');
+
+        await setDoc(profileDocRef, data, { merge: true });
+        statusMessage.textContent = 'Settings saved successfully!';
+        statusMessage.classList.remove('text-red-500');
+        statusMessage.classList.add('text-green-600');
+    } catch (error) {
+        console.error("Error saving profile data:", error);
+        statusMessage.textContent = 'Error saving settings! (Check console for details)';
+        statusMessage.classList.remove('text-green-600');
+        statusMessage.classList.add('text-red-500');
+    } finally {
+        saveBtn.disabled = false;
+        setTimeout(() => statusMessage.textContent = '', 3000);
+    }
+};
+
+// Function to initialize the profile page fields, ensuring it waits for Firebase
+window.initProfilePage = async function() {
+    const userIdElement = document.getElementById('display-user-id');
+    if (userIdElement) {
+        // Quick display of ID while waiting for loadProfile
+        userIdElement.textContent = window.userId || 'Loading User ID...';
+    }
+    
+    const profile = await window.loadProfile();
+    
+    // Now that we have the profile (or defaults), populate the form
+    const heartRateInput = document.getElementById('heartRateThreshold');
+    const spo2Input = document.getElementById('spo2Threshold');
+    
+    if (heartRateInput) heartRateInput.value = profile.heartRateThreshold;
+    if (spo2Input) spo2Input.value = profile.spo2Threshold;
+}
+
+
+// --- Page Definitions ---
+
+window.pages = {
+    home: () => `
+        <section class="grid lg:grid-cols-2 gap-12 items-center glass-container p-10 rounded-3xl">
+            <div>
+                <h2 class="text-6xl font-extrabold leading-tight">
+                    Smart <span class="text-accent">AI Health</span> Monitoring
+                </h2>
+                <p class="mt-6 text-xl opacity-80 text-gray-700">
+                    Real-time ECG, SpO₂, heart rate, and proactive AI health alerts in one smart, secure platform.
+                </p>
+                <button onclick="navigate('pricing')" 
+                    class="mt-10 px-10 py-4 bg-primary text-white font-bold text-lg rounded-full shadow-xl hover:bg-primary/90 transition transform hover:scale-[1.05] ring-4 ring-primary/30">
+                    Get Started Today
+                </button>
             </div>
-          </div>
-          <a href="#" class="text-lg font-semibold text-primary">HealthGuard</a>
-          <span class="hidden md:inline text-sm text-gray-500">Smart Health Monitoring — IoT + AI</span>
-        </div>
+            <div class="p-10 rounded-2xl text-center bg-gray-50 border-4 border-accent/50 shadow-inner">
+                <div class="text-7xl mb-4 text-accent">🛡️</div>
+                <p class="text-2xl font-bold text-gray-800">24/7 Vital Sign Tracking</p>
+                <p class="text-sm text-gray-500 mt-2">Certified medical-grade sensor accuracy.</p>
+            </div>
+        </section>`,
+        
+    dashboard: () => `
+        <section class="page-fade glass-container p-8 rounded-3xl">
+            <h2 class="text-4xl font-extrabold text-primary mb-8 border-b-4 border-accent/50 pb-2">
+                Patient Dashboard <span class="text-gray-500 text-xl font-normal">(Live Data)</span>
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Vitals Card 1: Heart Rate -->
+                <div class="bg-white/90 p-6 rounded-2xl shadow-xl border-l-8 border-red-500/80 transition transform hover:shadow-2xl">
+                    <p class="text-sm font-semibold text-gray-500">Heart Rate (BPM)</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <span class="text-5xl font-extrabold text-red-600">72</span>
+                        <span class="text-green-500 font-bold flex items-center">
+                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                            +2% Today
+                        </span>
+                    </div>
+                    <div class="h-1 bg-red-100 rounded-full mt-4">
+                        <div class="h-1 bg-red-500 rounded-full w-[70%]" style="width: 70%;"></div>
+                    </div>
+                </div>
 
-        <nav class="hidden md:flex items-center space-x-6">
-          <a href="#features" class="text-gray-600 hover:text-primary">Features</a>
-          <a href="#device" class="text-gray-600 hover:text-primary">Device</a>
-          <a href="#pricing" class="text-gray-600 hover:text-primary">Pricing</a>
-          <a href="#team" class="text-gray-600 hover:text-primary">Team</a>
-          <a href="#contact" class="text-gray-600 hover:text-primary">Contact</a>
-        </nav>
+                <!-- Vitals Card 2: Blood Oxygen (SpO2) -->
+                <div class="bg-white/90 p-6 rounded-2xl shadow-xl border-l-8 border-primary/80 transition transform hover:shadow-2xl">
+                    <p class="text-sm font-semibold text-gray-500">SpO₂ (%)</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <span class="text-5xl font-extrabold text-primary">98</span>
+                        <span class="text-green-500 font-bold">Stable</span>
+                    </div>
+                    <div class="h-1 bg-blue-100 rounded-full mt-4">
+                        <div class="h-1 bg-primary rounded-full w-[98%]" style="width: 98%;"></div>
+                    </div>
+                </div>
 
-        <div class="flex items-center space-x-3">
-          <a href="#demo" class="hidden md:inline-block px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:brightness-95">Request Demo</a>
-
-          <!-- Mobile menu button -->
-          <div class="md:hidden">
-            <button id="mobileMenuBtn" aria-label="Toggle Menu"
-              class="p-2 rounded-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-accent">
-              <svg id="menuOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none"
-                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16" />
-              </svg>
-              <svg id="menuClose" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none"
-                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mobile menu -->
-    <div id="mobileMenu" class="md:hidden hidden border-t">
-      <div class="px-4 py-3 space-y-2">
-        <a href="#features" class="block text-gray-700">Features</a>
-        <a href="#device" class="block text-gray-700">Device</a>
-        <a href="#pricing" class="block text-gray-700">Pricing</a>
-        <a href="#team" class="block text-gray-700">Team</a>
-        <a href="#contact" class="block text-gray-700">Contact</a>
-        <a href="#demo" class="block mt-2 px-4 py-2 bg-primary text-white rounded-md text-center">Request Demo</a>
-      </div>
-    </div>
-  </header>
-
-  <!-- HERO -->
-  <main>
-    <section class="bg-gradient-to-br from-white via-cyan-50 to-teal-50 relative overflow-hidden">
-      <!-- Animated background elements -->
-      <div class="absolute top-0 left-0 w-96 h-96 bg-cyan-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
-      <div class="absolute bottom-0 right-0 w-96 h-96 bg-teal-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float" style="animation-delay: 2s;"></div>
-
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-          <div class="animate-slide-in-left">
-            <div class="inline-block px-4 py-2 bg-cyan-100 text-primary rounded-full text-sm font-semibold mb-4">
-              ✨ AI-Powered Health Monitoring
+                <!-- Vitals Card 3: Temperature -->
+                <div class="bg-white/90 p-6 rounded-2xl shadow-xl border-l-8 border-accent/80 transition transform hover:shadow-2xl">
+                    <p class="text-sm font-semibold text-gray-500">Temperature (°F)</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <span class="text-5xl font-extrabold text-accent">98.6</span>
+                        <span class="text-gray-500 font-bold">Normal</span>
+                    </div>
+                    <div class="h-1 bg-yellow-100 rounded-full mt-4">
+                        <div class="h-1 bg-accent rounded-full w-[50%]" style="width: 50%;"></div>
+                    </div>
+                </div>
             </div>
 
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
-              HealthGuard — <span class="gradient-text">Smart Health Monitoring</span> with AI & IoT
-            </h1>
-            <p class="mt-6 text-lg text-gray-600 max-w-xl leading-relaxed">
-              Continuous, real-time monitoring of vital signs (ECG, SpO₂, heart rate, blood pressure) with AI-driven alerts and secure cloud analytics. Reduce emergencies, empower caregivers, and deliver preventive care.
-            </p>
-
-            <div class="mt-8 flex flex-col sm:flex-row gap-3">
-              <a href="#pricing" class="inline-flex items-center justify-center px-6 py-3 bg-primary text-white rounded-lg shadow-lg btn-hover-glow font-medium">
-                Get Started
-                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-              </a>
-              <a href="#features" class="inline-flex items-center justify-center px-6 py-3 border-2 border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">
-                Learn More
-              </a>
+            <!-- ECG Graph Mockup (Cool Visual) -->
+            <div class="bg-white/90 p-6 rounded-2xl shadow-2xl mb-8">
+                <h3 class="text-2xl font-bold text-gray-700 mb-4">Real-time ECG</h3>
+                <div class="relative w-full h-40 overflow-hidden bg-gray-900 rounded-lg border-2 border-primary/50">
+                    <div class="absolute inset-0 z-0 opacity-10">
+                        <!-- Grid background for medical feel -->
+                        <div class="absolute inset-0" style="background-image: linear-gradient(to right, #333 1px, transparent 1px), linear-gradient(to bottom, #333 1px, transparent 1px); background-size: 10px 10px;"></div>
+                    </div>
+                    <!-- Mock ECG Line Placeholder -->
+                    <div class="absolute inset-0 z-10" style="
+                        background: url('https://placehold.co/1000x160/22c55e/000000?text=ECG+WAVEFORM+MOCKUP');
+                        background-size: cover;
+                        mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+                        ">
+                    </div>
+                    <div class="absolute inset-0 z-20 flex justify-center items-center text-xl font-mono text-green-400 mix-blend-screen bg-gray-900/50">
+                        PULSE: 72 BPM | STATUS: Normal Sinus Rhythm
+                    </div>
+                </div>
             </div>
 
-            <!-- Stats -->
-            <div class="mt-10 grid grid-cols-3 gap-4 text-center lg:text-left">
-              <div>
-                <div class="stat-number">24/7</div>
-                <div class="text-xs text-gray-600 mt-1">Monitoring</div>
-              </div>
-              <div>
-                <div class="stat-number">98%</div>
-                <div class="text-xs text-gray-600 mt-1">Accuracy</div>
-              </div>
-              <div>
-                <div class="stat-number">1000+</div>
-                <div class="text-xs text-gray-600 mt-1">Users</div>
-              </div>
+            <!-- AI Alert Card -->
+            <div class="bg-accent/10 border-l-4 border-accent p-6 rounded-2xl shadow-xl">
+                <div class="flex items-center space-x-3">
+                    <span class="text-3xl text-accent">⚠️</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">Proactive AI Alert</h3>
+                        <p class="text-gray-600 mt-1">
+                            Minor drop in resting Heart Rate observed over the last 48 hours (from 75 BPM to 72 BPM). Reviewing sleep patterns and medication history for correlation. No immediate action required.
+                        </p>
+                    </div>
+                </div>
             </div>
-          </div>
+        </section>
+    `,
 
-          <!-- Device showcase with animation -->
-          <div class="relative animate-slide-in-right">
-            <div class="bg-white rounded-2xl shadow-2xl p-8 card-hover glass-effect">
-              <div class="flex items-center justify-between">
+    features: () => `
+        <section class="glass-container p-10 rounded-3xl shadow-2xl">
+            <h2 class="text-4xl font-bold text-primary mb-8 text-center">Core Features</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                ${[
+                    { title: "AI Risk Detection", icon: "🧠", desc: "Predictive algorithms notify users and care teams of potential health events before they happen." },
+                    { title: "Secure Cloud Storage", icon: "🔒", desc: "HIPAA-compliant data encryption ensures your personal health records are always safe and private." },
+                    { title: "Doctor Dashboard", icon: "👨‍⚕️", desc: "A dedicated portal for medical professionals to monitor patient cohorts and view trend analysis." },
+                    { title: "Family Notifications", icon: "🏡", desc: "Keep loved ones informed with automated alerts based on customizable vital sign thresholds." },
+                    { title: "Hospital Integration", icon: "🏥", desc: "Seamless API integration with existing Electronic Health Record (EHR) systems." },
+                    { title: "Offline Mode", icon: "📶", desc: "Data continues to be recorded locally and syncs automatically when an internet connection is restored." }
+                ].map(f => `
+                <div class="bg-white/70 p-6 rounded-xl shadow-lg border border-gray-200 hover:shadow-xl hover:scale-[1.02] transition duration-300">
+                    <div class="text-4xl mb-3">${f.icon}</div>
+                    <h3 class="text-xl font-bold text-primary">${f.title}</h3>
+                    <p class="mt-2 text-sm opacity-80">${f.desc}</p>
+                </div>`).join("")}
+            </div>
+        </section>`,
+
+    pricing: () => `
+        <section class="grid md:grid-cols-3 gap-8 text-center">
+            <div class="glass-container p-8 rounded-2xl shadow-xl border-t-4 border-primary/50 transition transform hover:scale-[1.02]">
+                <h3 class="text-3xl font-bold text-gray-700">Personal</h3>
+                <p class="text-5xl my-4 font-extrabold text-primary">৳300</p>
+                <p class="text-sm text-gray-600 mb-4">per month</p>
+                <ul class="text-base space-y-3 text-gray-700">
+                    <li>Live Monitoring</li>
+                    <li>Mobile App Access</li>
+                    <li>Basic Family Alerts</li>
+                    <li>7-day Data History</li>
+                </ul>
+            </div>
+            <!-- Highlighted Professional Card -->
+            <div class="bg-primary text-white p-10 rounded-2xl shadow-2xl scale-105 border-4 border-accent transition">
+                <h3 class="text-3xl font-bold">Pro Care</h3>
+                <p class="text-5xl my-4 font-extrabold text-accent">৳800</p>
+                <p class="text-sm mb-4">per month</p>
+                <ul class="text-base space-y-3">
+                    <li>All Personal Features</li>
+                    <li>Unlimited Data History</li>
+                    <li>AI Risk Detection (Full)</li>
+                    <li>Priority Support</li>
+                </ul>
+                <button class="mt-6 px-6 py-2 bg-accent text-primary font-bold rounded-full hover:bg-accent/90 transition">
+                    Subscribe Now
+                </button>
+            </div>
+            <div class="glass-container p-8 rounded-2xl shadow-xl border-t-4 border-primary/50 transition transform hover:scale-[1.02]">
+                <h3 class="text-3xl font-bold text-gray-700">Device Only</h3>
+                <p class="text-5xl my-4 font-extrabold text-primary">৳2000</p>
+                <p class="text-sm text-gray-600 mb-4">one-time purchase</p>
+                <ul class="text-base space-y-3 text-gray-700">
+                    <li>HG Wrist Pro Device</li>
+                    <li>1 Year Warranty</li>
+                    <li>Basic Sensors Data Export</li>
+                    <li>No Cloud/App Access</li>
+                </ul>
+            </div>
+        </section>`,
+        
+    // ✅ Profile Page - Removed inline <script> tag here
+    profile: () => `
+        <section class="glass-container p-8 rounded-3xl max-w-xl mx-auto">
+            <h2 class="text-3xl font-bold mb-6 text-primary flex items-center gap-2">
+                <span class="text-accent text-4xl">👤</span> Account Settings
+            </h2>
+            <div class="bg-white/70 p-4 rounded-xl mb-6 border border-gray-200">
+                <p class="text-sm font-semibold text-gray-600">Authenticated User ID:</p>
+                <p id="display-user-id" class="text-xs break-all font-mono mt-1 text-gray-800">${window.userId || 'Initializing...'}</p>
+            </div>
+
+            <form id="profile-form" onsubmit="window.saveProfile(event)" class="space-y-6">
+                <h3 class="text-xl font-semibold text-gray-700 border-b pb-2">Health Alert Thresholds</h3>
+                
                 <div>
-                  <h3 class="text-xl font-bold text-gray-900">Live Patient Feed</h3>
-                  <p class="text-xs text-gray-500 mt-1">Real-time Vitals</p>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent animate-pulse-glow flex items-center justify-center">
-                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-              </div>
-
-              <div class="mt-8 grid grid-cols-2 gap-4">
-                <!-- Heart Rate -->
-                <div class="col-span-2 sm:col-span-1">
-                  <div class="bg-gradient-to-br from-red-50 to-pink-50 rounded-lg p-4 card-hover">
-                    <div class="flex items-baseline justify-between">
-                      <div>
-                        <div class="text-xs text-gray-600 font-medium">Heart Rate</div>
-                        <div class="text-3xl font-bold text-red-600 mt-2">82 <span class="text-sm font-medium text-gray-500">bpm</span></div>
-                      </div>
-                      <svg class="w-12 h-12 text-red-400 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2l1-2 2 4 2-8 3 16 3-6 1 2h2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </div>
-                  </div>
+                    <label for="heartRateThreshold" class="block text-sm font-medium text-gray-700 mb-1">Max Heart Rate Alert (BPM)</label>
+                    <input type="number" id="heartRateThreshold" name="heartRateThreshold" 
+                           class="w-full border-gray-300 rounded-lg shadow-sm focus:border-accent focus:ring-accent p-3" 
+                           min="60" max="150" required>
+                    <p class="mt-1 text-xs text-gray-500">Alert triggers if Heart Rate exceeds this value (Default: 90).</p>
                 </div>
 
-                <!-- SpO2 -->
-                <div class="col-span-2 sm:col-span-1">
-                  <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-4 card-hover">
-                    <div class="flex items-baseline justify-between">
-                      <div>
-                        <div class="text-xs text-gray-600 font-medium">SpO₂</div>
-                        <div class="text-3xl font-bold text-green-600 mt-2">98 <span class="text-sm text-gray-500">%</span></div>
-                      </div>
-                      <svg class="w-12 h-12 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </div>
-                  </div>
+                <div>
+                    <label for="spo2Threshold" class="block text-sm font-medium text-gray-700 mb-1">Min SpO₂ Alert (%)</label>
+                    <input type="number" id="spo2Threshold" name="spo2Threshold" 
+                           class="w-full border-gray-300 rounded-lg shadow-sm focus:border-accent focus:ring-accent p-3" 
+                           min="90" max="100" required>
+                    <p class="mt-1 text-xs text-gray-500">Alert triggers if Blood Oxygen drops below this value (Default: 95).</p>
                 </div>
 
-                <!-- ECG -->
-                <div class="col-span-2">
-                  <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-4">
-                    <div class="flex items-start justify-between">
-                      <div class="flex-1">
-                        <div class="text-xs text-gray-600 font-medium">ECG (last 60s)</div>
-                        <div class="mt-3 bg-white rounded-md p-2">
-                          <svg class="w-full h-16" viewBox="0 0 200 40" fill="none" stroke="#0f766e" stroke-width="2">
-                            <polyline points="0,20 20,20 28,14 36,26 44,20 66,20 74,8 82,32 90,20 140,20 148,12 156,28 164,20 200,20"/>
-                          </svg>
-                        </div>
-                      </div>
-                      <div class="text-xs text-right text-gray-600 ml-4">
-                        <div class="font-medium">Last sync:</div>
-                        <div class="text-green-600 font-semibold mt-1">2 min ago</div>
-                        <div class="mt-2">Status:</div>
-                        <div class="text-green-600 font-semibold">Stable ✓</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                <button type="submit" id="save-profile-btn" 
+                        class="w-full bg-primary text-white py-3 rounded-lg font-bold hover:bg-primary/90 transition shadow-lg disabled:opacity-50">
+                    Save Settings
+                </button>
+                <p id="profile-status" class="text-center font-semibold mt-4"></p>
+            </form>
+        </section>
+    `,
 
-              <div class="mt-4 flex items-center justify-between">
-                <div class="text-xs text-gray-500">📍 Dhaka, Bangladesh</div>
-                <a href="#device" class="text-sm text-primary font-semibold hover:underline flex items-center gap-1">
-                  View Device <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
-              </div>
+    assistant: () => `
+        <section class="glass-container p-8 rounded-3xl shadow-2xl max-w-2xl mx-auto">
+            <h2 class="text-3xl font-bold mb-4 text-primary flex items-center gap-2">
+                <span class="text-accent text-4xl">🤖</span> AI Health Concierge
+            </h2>
+            <p class="text-xs text-gray-500 mb-4">Chat History is synced in real-time. User ID: ${window.userId || 'Loading...'}</p>
+            <div id="chat-window" class="h-[400px] border border-gray-300 p-4 overflow-y-auto mb-4 rounded-xl bg-gray-50 flex flex-col space-y-3">
+                <div class="text-center text-gray-400 p-4" id="chat-loading">Loading chat history...</div>
             </div>
-
-            <!-- Floating badge -->
-            <div class="absolute -right-6 -bottom-6 animate-float">
-              <div class="bg-white rounded-lg shadow-lg px-4 py-3 border-2 border-cyan-500">
-                <div class="text-xs text-gray-500 font-medium">Latest Update</div>
-                <div class="text-sm font-bold text-primary">Beta v0.9</div>
-              </div>
+            <form id="chat-form" class="flex gap-2">
+                <input id="chat-input" class="flex-1 border p-3 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition shadow-inner" placeholder="Ask a health or platform question..." required />
+                <button type="submit" id="send-btn" class="bg-primary text-white px-6 py-3 rounded-xl hover:bg-primary/90 transition shadow-md">
+                    Send
+                </button>
+            </form>
+            <div id="loading-indicator" class="hidden text-center mt-4 text-primary font-semibold">
+                AI is thinking...
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
+        </section>`
+};
 
-    <!-- FEATURES -->
-    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div class="text-center mb-12 animate-fade-in-up">
-        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Core Features</h2>
-        <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">HealthGuard combines device-level accuracy with cloud analytics and AI to deliver preventive health monitoring.</p>
-      </div>
+const appContent = document.getElementById("app-content");
 
-      <div class="mt-12 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        <!-- Feature 1 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-1">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-red-400 to-pink-400 flex items-center justify-center text-white text-xl">📊</div>
-            <div class="text-primary text-xl font-bold">24/7</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">Real-time Vitals</div>
-          <p class="mt-2 text-sm text-gray-600">Continuous monitoring of heart rate, SpO₂, temperature, blood pressure, and ECG with alerts for anomalies.</p>
-        </article>
+window.navigate = function(page) {
+    appContent.classList.remove("page-fade");
+    void appContent.offsetWidth; // Trigger reflow
+    appContent.innerHTML = window.pages[page]();
+    appContent.classList.add("page-fade");
+    
+    // Setup listener only when on the assistant page
+    if (page === 'assistant') {
+        // Wait for Firebase to be ready before setting up listener
+        if (window.isAuthReady) {
+            setupChatListener();
+        } else {
+            // Wait for firebaseInit promise to resolve if not ready
+            if (window.firebaseInit) {
+                window.firebaseInit().then(setupChatListener);
+            }
+        }
+    } else if (page === 'profile') {
+        // ✅ NEW: Call initProfilePage here after the HTML content is successfully rendered.
+        window.initProfilePage();
+    }
+};
 
-        <!-- Feature 2 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-2">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center text-white text-xl">🤖</div>
-            <div class="text-accent text-xl font-bold">AI</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">AI Anomaly Detection</div>
-          <p class="mt-2 text-sm text-gray-600">Machine learning models detect irregular heartbeats, sudden oxygen drops, and risk flags for clinicians.</p>
-        </article>
+// Load default
+window.navigate("home");
 
-        <!-- Feature 3 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-3">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-green-400 to-emerald-400 flex items-center justify-center text-white text-xl">🔒</div>
-            <div class="text-green-600 text-sm font-bold">Secure</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">Secure Cloud</div>
-          <p class="mt-2 text-sm text-gray-600">Encrypted storage, role-based access control, and regular audits to protect sensitive health information.</p>
-        </article>
+// --- FIRESTORE REAL-TIME CHAT LISTENER & GEMINI API CHAT FUNCTIONALITY ---
 
-        <!-- Feature 4 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-4">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-400 to-indigo-400 flex items-center justify-center text-white text-xl">👨‍⚕️</div>
-            <div class="text-gray-500 text-sm font-bold">Clinical</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">Doctor Dashboard</div>
-          <p class="mt-2 text-sm text-gray-600">A HIPAA-like compliant dashboard with patient profiles, trends, and real-time alerts for hospital workflows.</p>
-        </article>
+const API_KEY = ""; // Placeholder, actual key provided by Canvas environment
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+const SYSTEM_PROMPT = "You are HealthGuard, a friendly and informative AI health concierge. Provide brief, helpful, and non-diagnostic advice. Always preface your response with 'HealthGuard AI:'. Keep your responses concise and encouraging.";
 
-        <!-- Feature 5 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-5">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-orange-400 to-pink-400 flex items-center justify-center text-white text-xl">👥</div>
-            <div class="text-gray-500 text-sm font-bold">Multi-user</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">Family & Caregiver App</div>
-          <p class="mt-2 text-sm text-gray-600">Shared access for family members with controlled permissions and push notifications on emergencies.</p>
-        </article>
+document.addEventListener("submit", function(e) {
+    if (e.target.id === "chat-form") {
+        e.preventDefault();
+        handleChatSubmission();
+    }
+});
 
-        <!-- Feature 6 -->
-        <article class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 card-hover animate-fade-in-up stagger-6">
-          <div class="flex items-center justify-between">
-            <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white text-xl">📡</div>
-            <div class="text-gray-500 text-sm font-bold">Edge</div>
-          </div>
-          <div class="text-lg font-semibold mt-4">Offline Resilience</div>
-          <p class="mt-2 text-sm text-gray-600">Local edge buffering on the device and opportunistic sync to cloud when connectivity resumes.</p>
-        </article>
-      </div>
-    </section>
+function getChatRef(db, userId, appId) {
+    return collection(db, `artifacts/${appId}/users/${userId}/chat_messages`);
+}
 
-    <!-- DEVICE SPECS -->
-    <section id="device" class="bg-gradient-to-br from-gray-50 via-white to-cyan-50 border-t">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div class="grid gap-8 lg:grid-cols-3 items-start">
-          <div class="lg:col-span-2 animate-slide-in-left">
-            <div class="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-semibold mb-3">
-              Hardware Innovation
-            </div>
-            <h3 class="text-3xl md:text-4xl font-bold text-gray-900">Wearable Device — HG Wrist Pro</h3>
-            <p class="mt-4 text-lg text-gray-600">Medical-grade wearable with multi-sensor array, designed for comfortable 24/7 wear and hospital integration.</p>
+async function setupChatListener() {
+    const chatWindow = document.getElementById("chat-window");
+    if (!chatWindow) return;
+    
+    try {
+        const { db, userId, appId } = await getFirestoreDependencies();
+        const chatRef = getChatRef(db, userId, appId);
+        const chatQuery = query(chatRef, orderBy('timestamp', 'asc'), limit(50));
 
-            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <ul class="space-y-4">
-                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
-                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
-                  <div>
-                    <div class="text-sm font-bold text-gray-900">Advanced Sensors</div>
-                    <div class="text-xs text-gray-600 mt-1">ECG, PPG (HR & SpO₂), Temp, BP estimations</div>
-                  </div>
-                </li>
+        onSnapshot(chatQuery, (snapshot) => {
+            chatWindow.innerHTML = '';
+            if (snapshot.empty) {
+                chatWindow.innerHTML = `<div class="text-left bg-gray-200 text-gray-800 p-3 rounded-b-xl rounded-tr-xl mr-auto max-w-[85%] shadow-sm">
+                    HealthGuard AI: Welcome! I'm your AI Concierge. I can help answer general health and platform questions, but please remember I am not a doctor. How can I assist you today?
+                </div>`;
+            } else {
+                 snapshot.forEach((doc) => {
+                    const msg = doc.data();
+                    const messageClass = msg.role === 'user' 
+                        ? 'text-right text-white bg-primary p-3 rounded-t-xl rounded-bl-xl ml-auto max-w-[85%] shadow'
+                        : 'text-left bg-gray-200 text-gray-800 p-3 rounded-b-xl rounded-tr-xl mr-auto max-w-[85%] shadow-sm';
+                    
+                    chatWindow.innerHTML += `<div class="${messageClass}">${msg.text}</div>`;
+                });
+            }
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }, (error) => {
+            console.error("Error listening to chat messages:", error);
+            chatWindow.innerHTML = `<div class="text-center text-red-500 p-4">Error loading chat: ${error.message}</div>`;
+        });
+    } catch (e) {
+         console.error("Chat setup failed due to Firebase timing out.", e);
+         chatWindow.innerHTML = `<div class="text-center text-red-500 p-4">Could not connect to chat service. Please refresh.</div>`;
+    }
+}
 
-                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
-                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-6M5 12h14v6H5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <div>
-                    <div class="text-sm font-bold text-gray-900">Extended Battery</div>
-                    <div class="text-xs text-gray-600 mt-1">72+ hours typical usage; USB-C fast charging</div>
-                  </div>
-                </li>
+async function handleChatSubmission() {
+    const input = document.getElementById("chat-input");
+    const loadingIndicator = document.getElementById("loading-indicator");
+    const sendButton = document.getElementById("send-btn");
+    const userQuery = input.value.trim();
 
-                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
-                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5 4 2 8-7-5-7 5 2-8-5-4h7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <div>
-                    <div class="text-sm font-bold text-gray-900">Multi Connectivity</div>
-                    <div class="text-xs text-gray-600 mt-1">Bluetooth LE, Wi-Fi (802.11n), optional LTE</div>
-                  </div>
-                </li>
+    if (!userQuery) {
+         console.error("Chat submission failed: Query is missing.");
+         return;
+    }
+    
+    let db, userId, appId;
+    try {
+        ({ db, userId, appId } = await getFirestoreDependencies());
+    } catch (e) {
+        console.error("Chat submission failed: Firebase not ready.", e);
+        return;
+    }
 
-                <li class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition">
-                  <svg class="w-6 h-6 text-primary mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <div>
-                    <div class="text-sm font-bold text-gray-900">Certified Quality</div>
-                    <div class="text-xs text-gray-600 mt-1">Medical safety testing & local regulatory compliance</div>
-                  </div>
-                </li>
-              </ul>
 
-              <div class="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-100 card-hover">
-                <h4 class="text-sm font-bold text-gray-900">Tech Specs</h4>
-                <dl class="mt-4 space-y-3">
-                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
-                    <dt class="text-xs text-gray-600">Dimensions</dt><dd class="font-semibold text-gray-900">48 × 38 × 12 mm</dd>
-                  </div>
-                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
-                    <dt class="text-xs text-gray-600">Weight</dt><dd class="font-semibold text-gray-900">38 g</dd>
-                  </div>
-                  <div class="flex justify-between items-center pb-3 border-b border-cyan-200">
-                    <dt class="text-xs text-gray-600">Op. Temperature</dt><dd class="font-semibold text-gray-900">-10°C to 50°C</dd>
-                  </div>
-                  <div class="flex justify-between items-center">
-                    <dt class="text-xs text-gray-600">Storage</dt><dd class="font-semibold text-gray-900 text-xs">Cloud + 14 days</dd>
-                  </div>
-                </dl>
+    sendButton.disabled = true;
+    loadingIndicator.classList.remove("hidden");
+    const originalValue = input.value;
+    input.value = "";
+    
+    // 1. Save user message to Firestore (This will immediately update the UI via onSnapshot)
+    try {
+        await addDoc(getChatRef(db, userId, appId), {
+            text: originalValue,
+            role: 'user',
+            timestamp: Date.now()
+        });
+    } catch (e) {
+        console.error("Error adding user message to Firestore:", e);
+        input.value = originalValue;
+        sendButton.disabled = false;
+        loadingIndicator.classList.add("hidden");
+        return;
+    }
 
-                <div class="mt-6">
-                  <a href="#pricing" class="inline-block w-full px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold text-center btn-hover-glow">
-                    🛒 Pre-order Device
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+    // 2. Call Gemini API for response
+    const payload = {
+        contents: [{ parts: [{ text: originalValue }] }],
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        tools: [{ "google_search": {} }] 
+    };
 
-          <!-- Device illustration -->
-          <div class="flex items-center justify-center animate-slide-in-right">
-            <div class="relative">
-              <div class="w-56 h-80 bg-gradient-to-br from-primary via-cyan-500 to-accent rounded-3xl shadow-2xl transform -rotate-6 p-6 text-white card-hover">
-                <div class="w-full h-full bg-white/10 rounded-2xl flex flex-col items-center justify-center backdrop-blur-sm border border-white/20">
-                  <div class="text-sm font-semibold opacity-90">HG Wrist Pro</div>
-                  <div class="mt-4 text-4xl font-bold">❤️</div>
-                  <div class="mt-4 text-xs text-center opacity-80 leading-relaxed">
-                    Medical-grade sensors<br/>
-                    72hr battery<br/>
-                    Secure cloud
-                  </div>
-                  <div class="mt-6 flex gap-2">
-                    <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
-                    <div class="w-2 h-2 rounded-full bg-blue-400 animate-pulse" style="animation-delay: 0.2s;"></div>
-                    <div class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" style="animation-delay: 0.4s;"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-primary to-accent opacity-0 blur-2xl" style="animation: pulse-glow 2s ease-in-out infinite;"></div>
-            </div>
-          </div>
+    const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+    let aiResponseText = "HealthGuard AI: I encountered an issue while generating a response. Please check your connection.";
 
-        </div>
-      </div>
-    </section>
+    try {
+        const response = await fetchWithRetry(API_URL, options);
+        const result = await response.json();
+        const candidate = result.candidates?.[0];
 
-    <!-- PRICING -->
-    <section id="pricing" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div class="text-center mb-12 animate-fade-in-up">
-        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Pricing & Packages</h2>
-        <p class="mt-4 text-lg text-gray-600">Flexible plans for individuals, hospitals, and corporations.</p>
-      </div>
+        if (candidate && candidate.content?.parts?.[0]?.text) {
+            let text = candidate.content.parts[0].text;
+            
+            // Handle citations
+            const groundingMetadata = candidate.groundingMetadata;
+            if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                const sources = groundingMetadata.groundingAttributions
+                    .map(attribution => ({ uri: attribution.web?.uri, title: attribution.web?.title }))
+                    .filter(source => source.uri && source.title)
+                    .slice(0, 3);
 
-      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Individual -->
-        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 card-hover animate-fade-in-up stagger-1 hover:border-primary/50">
-          <div class="inline-block px-3 py-1 bg-cyan-100 text-primary rounded-full text-xs font-semibold">
-            Most Popular
-          </div>
-          <h3 class="text-2xl font-bold text-gray-900 mt-4">Device + App</h3>
-          <div class="mt-6">
-            <div class="text-4xl font-extrabold text-primary">BDT 2,000</div>
-            <div class="text-sm text-gray-600 mt-2">one-time • + subscription for cloud & AI</div>
-          </div>
-          <ul class="mt-6 space-y-3">
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">24/7 vitals monitoring</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">AI anomaly alerts</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">Family sharing (2 users)</span>
-            </li>
-          </ul>
-          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 bg-primary text-white rounded-lg text-center font-semibold btn-hover-glow">
-            Pre-order Now
-          </a>
-        </div>
+                if (sources.length > 0) {
+                    const citationHtml = `<div class="mt-2 text-xs text-gray-500 border-t border-gray-300 pt-1">
+                        <span class="font-semibold">Sources:</span>
+                        ${sources.map(s => `<a href="${s.uri}" target="_blank" class="block hover:underline text-accent">${s.title.substring(0, 60)}...</a>`).join('')}
+                    </div>`;
+                    text += citationHtml;
+                }
+            }
+            aiResponseText = text;
 
-        <!-- Subscription -->
-        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 card-hover animate-fade-in-up stagger-2 hover:border-accent/50">
-          <div class="inline-block px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-semibold">
-            Ongoing Service
-          </div>
-          <h3 class="text-2xl font-bold text-gray-900 mt-4">Cloud + AI</h3>
-          <div class="mt-6">
-            <div class="text-4xl font-extrabold text-accent">BDT 300</div>
-            <div class="text-sm text-gray-600 mt-2">per month • Unlimited updates</div>
-          </div>
-          <ul class="mt-6 space-y-3">
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">Unlimited device sync</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">Historical reports (PDF)</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">Priority support 24/7</span>
-            </li>
-          </ul>
-          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 border-2 border-accent text-accent rounded-lg text-center font-semibold hover:bg-accent/5 transition">
-            Subscribe Today
-          </a>
-        </div>
+        } else if (result.error && result.error.message) {
+            aiResponseText = `HealthGuard AI: Error: ${result.error.message}`;
+        }
+        
+    } catch (error) {
+        console.error("Gemini API call failed after retries:", error);
+    } 
+    
+    // 3. Save AI response to Firestore (triggers another UI update)
+    try {
+        await addDoc(getChatRef(db, userId, appId), {
+            text: aiResponseText,
+            role: 'ai',
+            timestamp: Date.now() + 1 // Ensures AI response appears after user message
+        });
+    } catch (e) {
+        console.error("Error adding AI message to Firestore:", e);
+    }
+    
+    // 4. Cleanup
+    loadingIndicator.classList.add("hidden");
+    sendButton.disabled = false;
+}
+</script>
 
-        <!-- Hospital -->
-        <div class="bg-gradient-to-br from-primary/5 to-accent/5 p-8 rounded-2xl shadow-sm border-2 border-primary/20 card-hover animate-fade-in-up stagger-3">
-          <div class="inline-block px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-semibold">
-            Enterprise
-          </div>
-          <h3 class="text-2xl font-bold text-gray-900 mt-4">Hospital & Enterprise</h3>
-          <div class="mt-6">
-            <div class="text-4xl font-extrabold text-primary">Custom</div>
-            <div class="text-sm text-gray-600 mt-2">tailored • bulk pricing • SLA included</div>
-          </div>
-          <ul class="mt-6 space-y-3">
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">EMR integration</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">Bulk device procurement</span>
-            </li>
-            <li class="flex items-center gap-3">
-              <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span class="text-sm text-gray-700">On-site training & SLA</span>
-            </li>
-          </ul>
-          <a href="#contact" class="mt-8 w-full inline-block px-4 py-3 bg-primary text-white rounded-lg text-center font-semibold btn-hover-glow">
-            💼 Contact Sales
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- TEAM -->
-    <section id="team" class="bg-gradient-to-br from-gray-50 via-cyan-50 to-white py-16">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12 animate-fade-in-up">
-          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Meet Our Team</h2>
-          <p class="mt-4 text-lg text-gray-600">Small multidisciplinary team with IoT, AI, and healthcare expertise.</p>
-        </div>
-
-        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-          <!-- Team Member 1 -->
-          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-1 border border-gray-100">
-            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-red-400 to-pink-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
-              CT
-            </div>
-            <div class="mt-4 font-bold text-gray-900">Dr. Tasnuva</div>
-            <div class="text-sm text-primary font-medium mt-1">Medical Advisor</div>
-            <p class="text-xs text-gray-600 mt-3">Healthcare innovation & clinical strategy</p>
-          </div>
-
-          <!-- Team Member 2 -->
-          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-2 border border-gray-100">
-            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
-              AI
-            </div>
-            <div class="mt-4 font-bold text-gray-900">Liam</div>
-            <div class="text-sm text-accent font-medium mt-1">AI & Data Lead</div>
-            <p class="text-xs text-gray-600 mt-3">Machine learning & data science</p>
-          </div>
-
-          <!-- Team Member 3 -->
-          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-3 border border-gray-100">
-            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-purple-400 to-indigo-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
-              HW
-            </div>
-            <div class="mt-4 font-bold text-gray-900">Nafis</div>
-            <div class="text-sm text-purple-600 font-medium mt-1">IoT Engineer</div>
-            <p class="text-xs text-gray-600 mt-3">Embedded systems & hardware design</p>
-          </div>
-
-          <!-- Team Member 4 -->
-          <div class="bg-white p-6 rounded-2xl text-center card-hover animate-fade-in-up stagger-4 border border-gray-100">
-            <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-rose-400 to-orange-400 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
-              MK
-            </div>
-            <div class="mt-4 font-bold text-gray-900">Aisha</div>
-            <div class="text-sm text-rose-600 font-medium mt-1">Marketing & Operations</div>
-            <p class="text-xs text-gray-600 mt-3">Business growth & partnerships</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <section id="contact" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div class="bg-gradient-to-br from-primary/5 to-accent/5 rounded-3xl shadow-xl p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-2 gap-12 border border-primary/10">
-        <div class="animate-slide-in-left">
-          <h3 class="text-3xl md:text-4xl font-bold text-gray-900">Get in Touch</h3>
-          <p class="mt-4 text-lg text-gray-600">Have questions? Want a demo? We're here to help!</p>
-
-          <div class="mt-8 space-y-5">
-            <div class="flex items-start gap-4">
-              <div class="flex-shrink-0">
-                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-white">
-                  📧
-                </div>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-gray-900">Email</p>
-                <a href="mailto:info@healthguard.example" class="text-primary hover:underline">info@healthguard.example</a>
-              </div>
-            </div>
-
-            <div class="flex items-start gap-4">
-              <div class="flex-shrink-0">
-                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-accent text-white">
-                  📱
-                </div>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-gray-900">Phone</p>
-                <p class="text-gray-600">+880 1X-XXXX-XXXX</p>
-              </div>
-            </div>
-
-            <div class="flex items-start gap-4">
-              <div class="flex-shrink-0">
-                <div class="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-white">
-                  📍
-                </div>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-gray-900">Location</p>
-                <p class="text-gray-600">Dhaka, Bangladesh</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <form id="contactForm" class="space-y-4 animate-slide-in-right">
-          <div>
-            <label for="name" class="block text-sm font-semibold text-gray-900 mb-2">Full Name</label>
-            <input id="name" name="name" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Your full name">
-          </div>
-
-          <div>
-            <label for="org" class="block text-sm font-semibold text-gray-900 mb-2">Organization</label>
-            <input id="org" name="org" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Hospital / Company (optional)">
-          </div>
-
-          <div>
-            <label for="email" class="block text-sm font-semibold text-gray-900 mb-2">Email Address</label>
-            <input id="email" name="email" type="email" required class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="you@example.com">
-          </div>
-
-          <div>
-            <label for="message" class="block text-sm font-semibold text-gray-900 mb-2">Message</label>
-            <textarea id="message" name="message" rows="4" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 transition" placeholder="Tell us about your requirements"></textarea>
-          </div>
-
-          <div class="flex items-center justify-between pt-4">
-            <button type="submit" class="px-6 py-3 bg-primary text-white rounded-lg font-semibold btn-hover-glow">
-              Send Request ✉️
-            </button>
-            <div class="text-xs text-gray-500">We'll reply within 48 hours</div>
-          </div>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <!-- FOOTER -->
-  <footer class="bg-gradient-to-r from-gray-900 to-gray-800 text-white border-t border-gray-700">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-        <!-- Brand -->
-        <div>
-          <div class="flex items-center space-x-2 mb-4">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
-              HG
-            </div>
-            <span class="font-bold text-lg">HealthGuard</span>
-          </div>
-          <p class="text-sm text-gray-400">Smart health monitoring powered by AI & IoT</p>
-        </div>
-
-        <!-- Product -->
-        <div>
-          <h4 class="font-semibold text-sm mb-4">Product</h4>
-          <ul class="space-y-2 text-sm text-gray-400">
-            <li><a href="#features" class="hover:text-white transition">Features</a></li>
-            <li><a href="#device" class="hover:text-white transition">Device</a></li>
-            <li><a href="#pricing" class="hover:text-white transition">Pricing</a></li>
-          </ul>
-        </div>
-
-        <!-- Company -->
-        <div>
-          <h4 class="font-semibold text-sm mb-4">Company</h4>
-          <ul class="space-y-2 text-sm text-gray-400">
-            <li><a href="#team" class="hover:text-white transition">Team</a></li>
-            <li><a href="#contact" class="hover:text-white transition">Contact</a></li>
-            <li><a href="#" class="hover:text-white transition">Support</a></li>
-          </ul>
-        </div>
-
-        <!-- Legal -->
-        <div>
-          <h4 class="font-semibold text-sm mb-4">Legal</h4>
-          <ul class="space-y-2 text-sm text-gray-400">
-            <li><a href="#" class="hover:text-white transition">Privacy</a></li>
-            <li><a href="#" class="hover:text-white transition">Terms</a></li>
-            <li><a href="#" class="hover:text-white transition">Security</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="border-t border-gray-700 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-        <div class="text-sm text-gray-400">© 2025 <strong>HealthGuard</strong>. All rights reserved. | Building the future of healthcare 💚</div>
-        <div class="flex items-center gap-6">
-          <a href="#" class="text-gray-400 hover:text-white transition">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2s9 5 20 5a9.5 9.5 0 00-9-5.5c4.75 2.25 7-7 7-7"/></svg>
-          </a>
-          <a href="#" class="text-gray-400 hover:text-white transition">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Minimal JS for mobile menu and form -->
-  <script>
-    // Mobile menu toggle
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const mobileMenu = document.getElementById('mobileMenu');
-    const menuOpen = document.getElementById('menuOpen');
-    const menuClose = document.getElementById('menuClose');
-
-    mobileMenuBtn?.addEventListener('click', () => {
-      const open = mobileMenu.classList.toggle('hidden');
-      menuOpen.classList.toggle('hidden');
-      menuClose.classList.toggle('hidden');
-    });
-
-    // Simple form submit handler (prototype only)
-    const contactForm = document.getElementById('contactForm');
-    contactForm?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      // basic UX feedback (no backend)
-      alert('Thanks! Your request has been recorded. We will contact you within 48 hours.');
-      contactForm.reset();
-    });
-  </script>
 </body>
 </html>
